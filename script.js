@@ -1,0 +1,107 @@
+// ============================
+// CALIBRATED MAP CONFIGURATION (ZOOM 13.6)
+// ============================
+const map = new maplibregl.Map({
+    container: 'map',
+    style: 'https://tiles.openfreemap.org/styles/liberty',
+    // Symmetrically calculated center matching your custom KML geometry bounds (Atatürk Bulvarı / Çankaya)
+    center: [32.8540, 39.9195], 
+    zoom: 13.69,                
+    minZoom: 13.6,             
+    maxZoom: 13.6,             
+    
+    // EXPERIMENTAL CONTROLS: FIXED VIEWPORT MATRIX
+    dragPan: false,            
+    doubleClickZoom: false,    
+    boxZoom: false,            
+    keyboard: false,           
+    touchZoomRotate: false,    
+    
+    pixelRatio: window.devicePixelRatio || 2 
+});
+
+// ============================
+// GREEN-GREY MAP DESATURATION FILTER
+// ============================
+map.on('style.load', () => {
+    const mapCanvas = map.getCanvas();
+    mapCanvas.style.filter = 'grayscale(0.6) contrast(1.1) brightness(0.95) hue-rotate(25deg)';
+});
+
+// ============================
+// EXACT EXTRACTED KML COORDINATE NODES (ALIGNED TO MAIN ROADS)
+// ============================
+const positions = {
+    leftNode:  [32.845501, 39.921050], // GMK Bulvarı üzeri ("G") 
+    rightNode: [32.858463, 39.923483], // Ziya Gökalp Caddesi üzeri ("M") 
+    mainNode:  [32.858746, 39.913890]  // Atatürk Bulvarı (TBMM yakını) (Blue Pulse) 
+};
+
+// ============================
+// EXPERIMENT SUBJECTS CONFIGURATION
+// ============================
+const people = [
+    {
+        id: "leftNode",
+        markerType: "grey-letter-dot",
+        initial: "G"
+    },
+    {
+        id: "rightNode",
+        markerType: "grey-letter-dot",
+        initial: "M"
+    },
+    {
+        id: "mainNode",
+        markerType: "blue-pulse-dot"
+    }
+];
+
+// ============================
+// MARKER RENDER ENGINE
+// ============================
+function createMarkerElement(person) {
+    const clusterEl = document.createElement("div");
+    clusterEl.className = "marker-cluster";
+
+    const agentEl = document.createElement("div");
+    agentEl.className = "agent-node";
+
+    if (person.markerType === "blue-pulse-dot") {
+        const mapsDotContainer = document.createElement("div");
+        mapsDotContainer.className = "google-maps-dot-container";
+
+        const breathingPulse = document.createElement("div");
+        breathingPulse.className = "google-maps-pulse";
+
+        const solidCore = document.createElement("div");
+        solidCore.className = "google-maps-core";
+
+        mapsDotContainer.appendChild(breathingPulse);
+        mapsDotContainer.appendChild(solidCore);
+        agentEl.appendChild(mapsDotContainer);
+    } 
+    else if (person.markerType === "grey-letter-dot") {
+        const greyDot = document.createElement("div");
+        greyDot.className = "experimental-grey-letter-dot";
+        greyDot.textContent = person.initial;
+        agentEl.appendChild(greyDot);
+    }
+
+    clusterEl.appendChild(agentEl);
+    return clusterEl;
+}
+
+function initMarkers() {
+    people.forEach(person => {
+        new maplibregl.Marker({
+            element: createMarkerElement(person),
+            anchor: "center"
+        })
+        .setLngLat(positions[person.id])
+        .addTo(map);
+    });
+}
+
+// Render stationary configuration fields immediately
+initMarkers();
